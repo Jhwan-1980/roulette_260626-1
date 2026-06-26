@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚽ 월드컵 예측 이벤트 게임</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      font-size: 32px;
+      margin-bottom: 1rem;
+      text-align: center;
+      color: #333;
+    }
+
+    h2 {
+      font-size: 24px;
+      margin-bottom: 1rem;
+      color: #333;
+    }
+
+    h3 {
+      font-size: 18px;
+      margin-bottom: 1rem;
+      color: #555;
+    }
+
+    p {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+
+    .login-form {
+      text-align: center;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 1rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-primary {
+      background: #667eea;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-primary:hover {
+      background: #5568d3;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-success {
+      background: #48bb78;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #38a169;
+    }
+
+    .btn-danger {
+      background: #f56565;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #e53e3e;
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e0;
+    }
+
+    .numbers-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .number-ball {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #667eea;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 2px solid #667eea;
+      transition: all 0.2s;
+      margin: 0 auto;
+    }
+
+    .number-ball:hover:not(.disabled) {
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+    }
+
+    .number-ball.selected {
+      box-shadow: 0 0 0 3px #667eea;
+      background: #5568d3;
+    }
+
+    .number-ball.disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      background: #e2e8f0;
+      color: #999;
+      border-color: #e2e8f0;
+    }
+
+    .selected-display {
+      text-align: center;
+      background: #f7fafc;
+      padding: 2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .selected-number {
+      font-size: 72px;
+      font-weight: 700;
+      color: #667eea;
+      margin: 1rem 0;
+    }
+
+    .participant-list {
+      background: #f7fafc;
+      border-radius: 12px;
+      padding: 1rem;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+
+    .participant-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .participant-item:last-child {
+      border-bottom: none;
+    }
+
+    .participant-number {
+      background: #667eea;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .section {
+      display: none;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 2rem;
+    }
+
+    .button-group.full {
+      grid-template-columns: 1fr;
+    }
+
+    .roulette-balls {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+      margin-bottom: 2rem;
+      min-height: 120px;
+    }
+
+    .roulette-ball {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #48bb78;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 700;
+      margin: 0 auto;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .roulette-ball.spinning {
+      animation: spin 0.3s infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.1) rotate(10deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .admin-badge {
+      background: #f6ad55;
+      color: white;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: inline-block;
+    }
+
+    .success-message {
+      background: #c6f6d5;
+      border: 1px solid #9ae6b4;
+      color: #22543d;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .winner-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 1rem;
+    }
+
+    .winner-item {
+      background: #c6f6d5;
+      border: 1px solid #9ae6b4;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .winner-item .number {
+      font-size: 24px;
+      font-weight: 700;
+      color: #22543d;
+      margin-bottom: 4px;
+    }
+
+    .winner-item .badge {
+      background: #48bb78;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      .numbers-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .button-group {
+        grid-template-columns: 1fr;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .card {
+        padding: 1rem;
+      }
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .info-box {
+      background: #ebf8ff;
+      border-left: 4px solid #667eea;
+      padding: 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      color: #2c5aa0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 로그인 화면 -->
+    <div id="loginSection" class="section active">
+      <div class="card">
+        <h1>⚽ 월드컵 예측 이벤트</h1>
+        <p style="text-align: center; margin-bottom: 2rem;">
+          공동 3위 22명 중 6명을 선택하는 특별 룰렛 이벤트
+        </p>
+
+        <div class="login-form">
+          <input 
+            type="text" 
+            id="userIdInput" 
+            placeholder="성명을 입력해주세요"
+            onkeypress="if(event.key==='Enter') validateId()"
+          >
+          <button class="btn-primary" onclick="validateId()">게임 시작</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 화면 -->
+    <div id="gameSection" class="section">
+      <div class="card">
+        <h2>1~22번 중 하나를 선택해주세요</h2>
+        
+        <div class="numbers-grid" id="numbersGrid"></div>
+
+        <div id="selectedDisplay" class="selected-display hidden">
+          <p>선택한 번호</p>
+          <div class="selected-number">⚽ <span id="selectedNum"></span></div>
+          <button class="btn-success" onclick="completeParticipation()">참여 완료</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 참여 완료 화면 -->
+    <div id="completeSection" class="section">
+      <div class="card success-message">
+        <h2>✅ 참여가 완료되었습니다!</h2>
+        <p>현재 <strong id="participantCount">0</strong>명이 참여했습니다.</p>
+      </div>
+
+      <div class="card">
+        <h3>현재 참여자 목록</h3>
+        <div class="participant-list" id="participantList"></div>
+      </div>
+    </div>
+
+    <!-- 관리자 모드 -->
+    <div id="adminSection" class="section">
+      <div class="card">
+        <div class="admin-badge">👨‍💼 관리자 모드</div>
+        <h2>관리 패널</h2>
+        <p>환영합니다, 관리자님!</p>
+
+        <div class="button-group">
+          <button class="btn-secondary" onclick="showCompleteSection()">📊 참여현황 조회</button>
+          <button class="btn-success" onclick="downloadExcel()">📥 엑셀 다운로드</button>
+        </div>
+
+        <div class="button-group full">
+          <button class="btn-danger" onclick="if(confirm('정말로 모든 참여 데이터를 초기화하시겠습니까?')) { resetData(); }">🔄 데이터 초기화</button>
+        </div>
+
+        <div class="button-group full">
+          <button class="btn-primary" onclick="startRoulette()">🎡 룰렛 게임 시작</button>
+        </div>
+
+        <h3 style="margin-top: 2rem;">참여현황 (<span id="adminParticipantCount">0</span>명)</h3>
+        <div class="participant-list" id="adminParticipantList"></div>
+      </div>
+    </div>
+
+    <!-- 룰렛 게임 -->
+    <div id="rouletteSection" class="section">
+      <div class="card">
+        <h2>🎡 행운의 룰렛</h2>
+        <p>22명이 선택한 번호 중 6개를 선택합니다</p>
+
+        <div class="roulette-balls" id="rouletteBalls"></div>
+
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <button 
+            id="rouletteBtn" 
+            class="btn-primary" 
+            onclick="runRoulette()"
+            style="max-width: 200px;"
+          >
+            ▶️ 룰렛 시작
+          </button>
+        </div>
+
+        <div id="winnerMessage" class="hidden">
+          <div class="success-message">
+            <h3>✅ 6명의 당첨자를 선택했습니다!</h3>
+            <p id="winnerNumbers"></p>
+          </div>
+        </div>
+
+        <h3>참여자 현황</h3>
+        <div class="winner-list" id="winnerGrid"></div>
+
+        <div style="margin-top: 2rem; text-align: center;">
+          <button class="btn-secondary" onclick="showAdminSection()">← 관리자 모드로 돌아가기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 데이터 저장소
+    let participants = [
+      '지준민', '정재훈', '박화목', '임성환', '이혜진',
+      '윤철웅', '안대근', '김상민', '이예슬', '임준엽',
+      '김희수', '구귀영', '백정미', '김세진', '신창혁',
+      '정의현', '김재우', '김재희', '황정현', '박지웅',
+      '박지훈', '정하늘'
+    ];
+
+    let participantsData = [];
+    let selectedNumber = null;
+    let currentUserId = null;
+    let selectedBalls = [];
+    let rouletteRunning = false;
+
+    // UI 표시/숨김
+    function showSection(sectionId) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById(sectionId).classList.add('active');
+    }
+
+    function showGameSection() {
+      showSection('gameSection');
+      renderNumbersGrid();
+    }
+
+    function showCompleteSection() {
+      showSection('completeSection');
+      renderParticipantList();
+    }
+
+    function showAdminSection() {
+      showSection('adminSection');
+      renderAdminParticipantList();
+    }
+
+    // ID 검증
+    function validateId() {
+      const userId = document.getElementById('userIdInput').value.trim();
+      
+      if (!userId) {
+        alert('성명을 입력해주세요.');
+        return;
+      }
+
+      if (userId === 'jhwan1.choi') {
+        currentUserId = userId;
+        showAdminSection();
+        return;
+      }
+
+      if (participants.includes(userId)) {
+        currentUserId = userId;
+        selectedNumber = null;
+        showGameSection();
+      } else {
+        alert('등록되지 않은 성명입니다.');
+      }
+    }
+
+    // 번호 그리드 렌더링
+    function renderNumbersGrid() {
+      const grid = document.getElementById('numbersGrid');
+      grid.innerHTML = '';
+      const selectedNums = participantsData.map(p => p.number);
+
+      for (let i = 1; i <= 22; i++) {
+        const isSelected = selectedNums.includes(i);
+        const isCurrentSelected = selectedNumber === i;
+        
+        const ball = document.createElement('div');
+        ball.className = `number-ball ${isSelected ? 'disabled' : ''} ${isCurrentSelected ? 'selected' : ''}`;
+        ball.innerHTML = `⚽ ${i}`;
+        ball.onclick = () => !isSelected && selectNumberBall(i);
+        
+        grid.appendChild(ball);
+      }
+
+      updateSelectedDisplay();
+    }
+
+    // 번호 선택
+    function selectNumberBall(num) {
+      const selectedNums = participantsData.map(p => p.number);
+      if (!selectedNums.includes(num)) {
+        selectedNumber = num;
+        updateSelectedDisplay();
+        renderNumbersGrid();
+      }
+    }
+
+    // 선택 표시 업데이트
+    function updateSelectedDisplay() {
+      const display = document.getElementById('selectedDisplay');
+      if (selectedNumber) {
+        document.getElementById('selectedNum').textContent = selectedNumber;
+        display.classList.remove('hidden');
+      } else {
+        display.classList.add('hidden');
+      }
+    }
+
+    // 참여 완료
+    function completeParticipation() {
+      if (selectedNumber === null) {
+        alert('번호를 선택해주세요.');
+        return;
+      }
+
+      const newParticipant = {
+        id: currentUserId,
+        number: selectedNumber,
+        timestamp: new Date().toLocaleTimeString('ko-KR')
+      };
+
+      participantsData.push(newParticipant);
+      showCompleteSection();
+    }
+
+    // 참여자 목록 렌더링
+    function renderParticipantList() {
+      const list = document.getElementById('participantList');
+      document.getElementById('participantCount').textContent = participantsData.length;
+
+      list.innerHTML = participantsData.map((p, idx) => `
+        <div class="participant-item">
+          <span>${p.id}</span>
+          <span class="participant-number">⚽ ${p.number}</span>
+        </div>
+      `).join('');
+    }
+
+    // 관리자 참여자 목록
+    function renderAdminParticipantList() {
+      const list = document.getElementById('adminParticipantList');
+      document.getElementById('adminParticipantCount').textContent = participantsData.length;
+
+      if (participantsData.length === 0) {
+        list.innerHTML = '<p style="text-align: center; color: #999; padding: 2rem;">아직 참여한 사람이 없습니다.</p>';
+        return;
+      }
+
+      list.innerHTML = participantsData.map((p, idx) => `
+        <div class="participant-item">
+          <span>${idx + 1}. ${p.id}</span>
+          <span class="participant-number">⚽ ${p.number}</span>
+        </div>
+      `).join('');
+    }
+
+    // 엑셀 다운로드
+    function downloadExcel() {
+      if (participantsData.length === 0) {
+        alert('다운로드할 데이터가 없습니다.');
+        return;
+      }
+
+      const data = participantsData.map(p => ({
+        'ID': p.id,
+        '선택번호': p.number,
+        '참여시간': p.timestamp
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, '참여현황');
+      XLSX.writeFile(workbook, '월드컵예측_참여현황.xlsx');
+    }
+
+    // 데이터 초기화
+    function resetData() {
+      participantsData = [];
+      selectedBalls = [];
+      renderAdminParticipantList();
+      alert('모든 참여 데이터가 초기화되었습니다.');
+    }
+
+    // 룰렛 게임 시작
+    function startRoulette() {
+      if (participantsData.length === 0) {
+        alert('참여한 사람이 없어서 룰렛을 실행할 수 없습니다.');
+        return;
+      }
+
+      showSection('rouletteSection');
+      renderRouletteDisplay();
+      document.getElementById('winnerMessage').classList.add('hidden');
+      selectedBalls = [];
+    }
+
+    // 룰렛 실행
+    function runRoulette() {
+      if (rouletteRunning) return;
+
+      const selectedNums = participantsData.map(p => p.number);
+      if (selectedNums.length === 0) {
+        alert('참여자가 없습니다.');
+        return;
+      }
+
+      rouletteRunning = true;
+      document.getElementById('rouletteBtn').disabled = true;
+
+      let spinCount = 0;
+      const spin = setInterval(() => {
+        const randomNum = selectedNums[Math.floor(Math.random() * selectedNums.length)];
+        selectedBalls = [randomNum];
+        renderRouletteDisplay(true);
+        spinCount++;
+
+        if (spinCount > 60) {
+          clearInterval(spin);
+          rouletteRunning = false;
+          document.getElementById('rouletteBtn').disabled = false;
+
+          // 최종 6개 선택
+          const finalBalls = [];
+          const tempNums = [...selectedNums];
+          for (let i = 0; i < 6 && tempNums.length > 0; i++) {
+            const idx = Math.floor(Math.random() * tempNums.length);
+            finalBalls.push(tempNums[idx]);
+            tempNums.splice(idx, 1);
+          }
+
+          selectedBalls = finalBalls;
+          renderRouletteDisplay();
+          showWinnerMessage();
+          renderWinnerGrid();
+        }
+      }, 100);
+    }
+
+    // 룰렛 표시 렌더링
+    function renderRouletteDisplay(spinning = false) {
+      const container = document.getElementById('rouletteBalls');
+      container.innerHTML = selectedBalls.map(num => `
+        <div class="roulette-ball ${spinning ? 'spinning' : ''}">
+          ⚽ ${num}
+        </div>
+      `).join('');
+    }
+
+    // 우승자 메시지 표시
+    function showWinnerMessage() {
+      const msg = document.getElementById('winnerMessage');
+      document.getElementById('winnerNumbers').textContent = `${selectedBalls.join(', ')} 번 선택자가 당첨되었습니다.`;
+      msg.classList.remove('hidden');
+    }
+
+    // 우승자 그리드 렌더링
+    function renderWinnerGrid() {
+      const grid = document.getElementById('winnerGrid');
+      const selectedNums = participantsData.map(p => p.number);
+
+      grid.innerHTML = selectedNums.map(num => `
+        <div class="winner-item" style="${selectedBalls.includes(num) ? 'background: #c6f6d5; border-color: #9ae6b4;' : ''}">
+          <div style="font-size: 24px; margin-bottom: 4px;">⚽</div>
+          <div class="number" style="${selectedBalls.includes(num) ? 'color: #22543d;' : ''}">${num}번</div>
+          ${selectedBalls.includes(num) ? '<div class="badge">당첨 🎉</div>' : ''}
+        </div>
+      `).join('');
+    }
+
+    // 초기화
+    window.onload = function() {
+      document.getElementById('userIdInput').focus();
+    };
+  </script>
+</body>
+</html>
